@@ -79,11 +79,10 @@ function AnimatedName() {
 }
 
 const subtitles = [
-  'Embedded Systems Developer',
-  'OS Framework Architect',
-  'I want to be a Computer Engineering Student',
-  'Low-Level Programmer',
-  'MIT Aspirant',
+  'Embedded Systems · ESP32-S3',
+  'Low-Level C / C++',
+  'Operating Systems · NoMMU',
+  'Computer Engineering Student',
 ]
 
 export default function Hero({ onReplayIntro, sceneEnabled, onSceneToggle }) {
@@ -160,13 +159,11 @@ export default function Hero({ onReplayIntro, sceneEnabled, onSceneToggle }) {
             <span className="text-[#475569]"> · </span>
             <span className="text-[#34d399]">C</span>
             <span className="text-[#475569]"> · </span>
-            <span className="text-[#34d399]">Python</span>
+            <span className="text-[#34d399]">MicroPython</span>
             <span className="text-[#475569]"> · </span>
             <span className="text-[#3b82f6]">Rust</span>
             <span className="text-[#475569]"> · </span>
-            <span className="text-[#22d3ee]">C#</span>
-            <span className="text-[#475569]"> · </span>
-            <span className="text-[#f59e0b]">TypeScript</span>
+            <span className="text-[#22d3ee]">WebAssembly</span>
           </p>
 
           <div className="flex justify-center gap-3 mt-4 flex-wrap">

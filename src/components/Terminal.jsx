@@ -26,27 +26,29 @@ Current section: ${current}
 Viewport: ${window.innerWidth}x${window.innerHeight}`
 }
 
-const aboutText = `Hi! I'm Gust (9vxt).
-I'm a 15-year-old Computer Engineering enthusiast from Thailand.
-Grade 10 @ Watkhienkhet School (Science-Math-Technology Program).
+const aboutText = `Hi, I'm Gust (9vxt), a Grade 10 student in Thailand.
 
-My focus is the boundary between hardware and software:
-  • Embedded systems & firmware (ESP32-S3, bare-metal C/C++)
-  • OS frameworks & memory safety (Rucyd OS, NoMMU)
-  • Computer architecture & compiler design
-  • Reverse engineering (Ghidra, x64dbg)
+I focus on low-level software and the boundary between hardware and software:
+  • ESP32-S3 firmware and a C++ / MicroPython calculator
+  • Rucyd OS, a Linux-style NoMMU framework
+  • Software-defined memory checks for constrained systems
+  • Current study: Rust, assembly, CPU architecture, and compiler design
 
-Current mission: POSN Computer → SAT 1600 → TOEFL 110+ → MIT`
+Long-term goals: POSN Computer → SAT 1600 → TOEFL 110+ → Computer Engineering at MIT`
 
 const skillsText = `Technical Skills:
-  C++           ████████████████  90%  (embedded, ESP32-S3)
-  C             ██████████████░░  85%  (firmware, bare-metal)
-  Python        ██████████████░░  80%  (scripting, MicroPython)
-  Rust          █████████████░░░  70%  (systems, memory safety)
-  TypeScript    █████████████░░░  75%  (React, frontend)
-  C#            ███████████░░░░░  65%  (Godot, tooling)
-  JavaScript    █████████████░░░  78%  (frontend, Canvas)
-  Assembly      █████████░░░░░░░  55%  (x86, ARM, RE)`
+  Core / project-used:
+    C++ — ESP32-S3 Calculator, Rucyd OS
+    C — Rucyd OS
+    ESP32-S3 — Calculator, Rucyd OS
+  Working knowledge:
+    Python / MicroPython — Calculator
+    TypeScript / React — this portfolio
+    JavaScript / WebAssembly / WebGPU — interactive demos
+  Exploring:
+    Rust, Assembly, CPU architecture — current learning track
+
+See the Skills section for project links.`
 
 const projectsText = `Projects:
   [1] ESP32-S3 Calculator — C++/Python hybrid embedded calc
