@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export default function LoginScreen({ onLogin }) {
+export default function LoginScreen({ onLogin, focusMode }) {
   const enterButtonRef = useRef(null)
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function LoginScreen({ onLogin }) {
   }, [onLogin])
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="login-title" className="fixed inset-0 z-[9998] flex items-center justify-center bg-[#080c14]">
+    <div role="dialog" aria-modal="true" aria-labelledby="login-title" className={`fixed inset-0 z-[9998] flex items-center justify-center bg-[#080c14] ${focusMode ? 'focus-mode' : ''}`}>
       <div className="relative z-10 text-center">
         <div className="mb-6">
           <pre className="text-[#3b82f6] text-[8px] sm:text-[10px] leading-tight font-mono whitespace-pre">

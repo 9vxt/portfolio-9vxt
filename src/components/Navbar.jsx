@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import PingIndicator from './PingIndicator'
 
 const links = [
   { label: '_about', href: '#about', section: 'about' },
@@ -22,25 +21,6 @@ function Clock() {
     <span className="text-[10px] font-mono text-[#475569] tabular-nums">
       {time.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{' '}
       {time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
-    </span>
-  )
-}
-
-const statusMessages = ['PORTFOLIO: ONLINE', 'DEMOS: ON DEMAND', 'WASM: LAUNCH TO START', 'WEBGPU: LAUNCH TO START']
-function StatusTicker() {
-  const [idx, setIdx] = useState(0)
-  const [fade, setFade] = useState(true)
-  const fadeTimeoutRef = useRef()
-  useEffect(() => {
-    const id = setInterval(() => {
-      setFade(false)
-      fadeTimeoutRef.current = setTimeout(() => { setIdx(p => (p + 1) % statusMessages.length); setFade(true) }, 300)
-    }, 2500)
-    return () => { clearInterval(id); clearTimeout(fadeTimeoutRef.current) }
-  }, [])
-  return (
-    <span className={`text-[9px] font-mono text-[#34d399] tracking-wider transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`}>
-      ◆ {statusMessages[idx]}
     </span>
   )
 }
@@ -112,8 +92,6 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden lg:flex items-center gap-2"><PingIndicator /></div>
-            <div className="hidden lg:block w-[180px]"><StatusTicker /></div>
             <div className="hidden sm:block"><Clock /></div>
             <a href="https://github.com/9vxt" target="_blank" rel="noopener noreferrer"
               className="text-[#64748b] hover:text-[#f1f5f9] transition-colors">

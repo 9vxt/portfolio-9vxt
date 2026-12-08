@@ -10,14 +10,12 @@ import Projects from './components/Projects'
 import DemoLauncher from './components/DemoLauncher'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
-import FpsMonitor from './components/FpsMonitor'
 import ScrollProgress from './components/ScrollProgress'
 import CursorGlow from './components/CursorGlow'
 import ShowcaseWall from './components/ShowcaseWall'
 import SplashScreen from './components/SplashScreen'
 import ShutdownScreen from './components/ShutdownScreen'
-import GlobalGlitch, { GlitchToggle } from './components/GlobalGlitch'
-import ClickParticles from './components/ClickParticles'
+import GlobalGlitch from './components/GlobalGlitch'
 import ScrollToTop from './components/ScrollToTop'
 import Toast from './components/Toast'
 import DynamicTitle from './components/DynamicTitle'
@@ -54,7 +52,7 @@ export default function App() {
   const [sceneEnabled, setSceneEnabled] = useState(false)
   const [shutdown, setShutdown] = useState(false)
   const [closing, setClosing] = useState(false)
-  const [glitchOn, setGlitchOn] = useState(true)
+  const [focusMode, setFocusMode] = useState(false)
   const [scrollP, setScrollP] = useState(0)
   const scrollRaf = useRef(null)
   const isMobile = useIsMobile()
@@ -82,7 +80,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!sceneEnabled) return
+    if (!sceneEnabled || focusMode) return
     const onScroll = () => {
       if (scrollRaf.current) cancelAnimationFrame(scrollRaf.current)
       scrollRaf.current = requestAnimationFrame(() => {
@@ -93,15 +91,20 @@ export default function App() {
     window.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(scrollRaf.current) }
-  }, [sceneEnabled])
+  }, [sceneEnabled, focusMode])
+
+  const toggleFocusMode = () => {
+    if (!focusMode) setSceneEnabled(false)
+    setFocusMode(!focusMode)
+  }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={focusMode ? 'always' : 'user'}>
       <ErrorBoundary>
-        {!booted && <SplashScreen onFinish={onFinish} />}
+        {!booted && <SplashScreen onFinish={onFinish} focusMode={focusMode} />}
         {shutdown && <ShutdownScreen onClose={onClose} />}
 
-        {loggedIn && sceneEnabled && (
+        {loggedIn && sceneEnabled && !focusMode && (
           <div className="fixed inset-0 z-0 pointer-events-none">
             <Suspense fallback={null}>
               <SceneCanvas scrollP={scrollP} isMobile={isMobile} />
@@ -109,15 +112,24 @@ export default function App() {
           </div>
         )}
 
-        {booted && !loggedIn && <LoginScreen onLogin={onLogin} />}
+        {booted && !loggedIn && <LoginScreen onLogin={onLogin} focusMode={focusMode} />}
 
         {loggedIn && (
-          <div className={`bg-[#080c14] text-[#f1f5f9] min-h-screen scanlines transition-all duration-[1200ms] ease-in-out ${
+          <div className={`bg-[#080c14] text-[#f1f5f9] min-h-screen transition-all duration-[1200ms] ease-in-out ${
+            focusMode ? 'focus-mode' : 'scanlines'
+          } ${
             closing ? 'opacity-0 scale-[0.97] pointer-events-none overflow-hidden' : ''
           }`}>
             <div className="relative z-10">
               <Navbar />
-              <MemoHero onReplayIntro={onStartIntro} sceneEnabled={sceneEnabled} onSceneToggle={() => setSceneEnabled(p => !p)} />
+              <MemoHero
+                onReplayIntro={onStartIntro}
+                sceneEnabled={sceneEnabled && !focusMode}
+                focusMode={focusMode}
+                onSceneToggle={() => {
+                  if (!focusMode) setSceneEnabled(p => !p)
+                }}
+              />
               <MemoAbout />
               <MemoSkills />
               <MemoLearning />
@@ -140,12 +152,10 @@ export default function App() {
               <MemoFooter />
             </div>
 
-            {!isMobile && !prefersReducedMotion && <FpsMonitor />}
             <ScrollProgress />
-            {!isMobile && !prefersReducedMotion && <CursorGlow />}
-            <SoundToggle />
-            {!isMobile && !prefersReducedMotion && <GlobalGlitch enabled={glitchOn} />}
-            {!isMobile && !prefersReducedMotion && <ClickParticles />}
+            {!focusMode && !isMobile && !prefersReducedMotion && <CursorGlow />}
+            {!focusMode && <SoundToggle />}
+            {!focusMode && !isMobile && !prefersReducedMotion && <GlobalGlitch enabled />}
             <ScrollToTop />
             <Toast />
             <DynamicTitle />
@@ -155,7 +165,23 @@ export default function App() {
             <KeyboardShortcuts />
             <SectionBreadcrumb />
             <SectionCounter />
-            {!isMobile && !prefersReducedMotion && <GlitchToggle enabled={glitchOn} onToggle={() => setGlitchOn(p => !p)} />}
+            <button
+              type="button"
+              onClick={toggleFocusMode}
+              aria-pressed={focusMode}
+              aria-label={`${focusMode ? 'Disable' : 'Enable'} Minimal / Focus Mode`}
+              title={`${focusMode ? 'Disable' : 'Enable'} Minimal / Focus Mode`}
+              className="fixed bottom-3 right-[104px] z-[999] flex items-center gap-1.5 rounded border px-2 py-1 text-[10px] font-mono transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee]"
+              style={{
+                background: 'rgba(8,12,20,0.9)',
+                borderColor: focusMode ? 'rgba(52,211,153,0.5)' : 'rgba(30,41,59,0.8)',
+                color: focusMode ? '#34d399' : '#94a3b8',
+              }}
+            >
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${focusMode ? 'bg-[#34d399]' : 'bg-[#64748b]'}`} />
+              <span>Focus mode</span>
+              <span className="text-[#64748b]">{focusMode ? 'on' : 'off'}</span>
+            </button>
           </div>
         )}
       </ErrorBoundary>

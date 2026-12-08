@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { enableSound, playBoot } from './SoundEngine'
+import { isSoundEnabled, playBoot } from './SoundEngine'
 
 const banner = `░▒▓███████▓▒░ ░▒▓██████▓▒░░▒▓███████▓▒░▒▓████████▓▒░▒▓████████▓▒░▒▓██████▓▒░░▒▓█▓▒░      ░▒▓█▓▒░░▒▓██████▓▒░  
 ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░      ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ 
@@ -93,7 +93,7 @@ function Clock() {
   return <span>{t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</span>
 }
 
-export default function SplashScreen({ onFinish }) {
+export default function SplashScreen({ onFinish, focusMode }) {
   const [lineIdx, setLineIdx] = useState(0)
   const [progress, setProgress] = useState(0)
   const [done, setDone] = useState(false)
@@ -103,9 +103,10 @@ export default function SplashScreen({ onFinish }) {
   const timeoutRef = useRef()
   const skipButtonRef = useRef(null)
   const prefersReducedMotion = useReducedMotion()
+  const animated = !prefersReducedMotion && !focusMode
 
   useEffect(() => {
-    if (prefersReducedMotion) {
+    if (!animated) {
       setLineIdx(bootMessages.length - 1)
       setProgress(100)
       setDone(true)
@@ -125,23 +126,20 @@ export default function SplashScreen({ onFinish }) {
     }
     next()
     return () => { cancelled = true; clearTimeout(bootTimer) }
-  }, [prefersReducedMotion])
+  }, [animated])
 
   const handleEnter = useCallback(() => {
     if (enteredRef.current) return
     enteredRef.current = true
     clearTimeout(timeoutRef.current)
-    if (!prefersReducedMotion) {
-      enableSound()
-      playBoot()
-    }
-    if (prefersReducedMotion) {
+    if (animated && isSoundEnabled()) playBoot()
+    if (!animated) {
       onFinish()
       return
     }
     setFading(true)
     timeoutRef.current = setTimeout(onFinish, 700)
-  }, [onFinish, prefersReducedMotion])
+  }, [animated, onFinish])
 
   useEffect(() => {
     skipButtonRef.current?.focus()
@@ -157,30 +155,30 @@ export default function SplashScreen({ onFinish }) {
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    const cursorId = prefersReducedMotion ? null : setInterval(() => setCursor(p => !p), 530)
+    const cursorId = animated ? setInterval(() => setCursor(p => !p), 530) : null
     return () => {
       clearInterval(cursorId)
       window.removeEventListener('keydown', onKeyDown)
       clearTimeout(timeoutRef.current)
     }
-  }, [handleEnter, prefersReducedMotion])
+  }, [animated, handleEnter])
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Optional portfolio boot intro"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#080c14] transition-opacity duration-700 ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#080c14] ${focusMode ? 'focus-mode' : 'transition-opacity duration-700'} ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{ fontFamily: "'JetBrains Mono', 'Fira Code', monospace" }}
     >
-      {!prefersReducedMotion && <ParticleBg animated />}
+      {animated && <ParticleBg animated />}
 
       {/* CRT scanline overlay */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.04]"
+      {!focusMode && <div className="absolute inset-0 pointer-events-none opacity-[0.04]"
         style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.3) 2px, rgba(255,255,255,0.3) 4px)' }}
-      />
+      />}
 
       <div className="relative z-10 w-full max-w-2xl px-4 sm:px-8">
         {/* title bar */}
@@ -222,9 +220,9 @@ export default function SplashScreen({ onFinish }) {
         {/* enter prompt */}
         {done && (
           <div className="mt-5 flex items-center gap-2 text-xs font-mono text-[#3b82f6]">
-            {!prefersReducedMotion && <span className="animate-pulse">▶</span>}
+            {animated && <span className="animate-pulse">▶</span>}
             <span>The portfolio is ready.</span>
-            <span className={`text-[#22d3ee] ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>
+            {animated && <span className={`text-[#22d3ee] ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>}
           </div>
         )}
         <button

@@ -33,7 +33,7 @@
 | `WebGPUDemo.jsx` | Launch-on-demand solar system: C++ WASM physics + WebGPU render, with Canvas2D fallback |
 | `WasmDemo.jsx` | Launch-on-demand C++→WASM benchmark suite vs JavaScript |
 | `Terminal.jsx` | CLI terminal: help, whoami, about, skills, projects, cat, echo, scroll, clock, uptime, solar, exit, easter eggs; history + tab-completion |
-| `Navbar.jsx` | Fixed nav with active-section tracking (IObserver), clock, status ticker, GitHub link, mobile hamburger |
+| `Navbar.jsx` | Fixed nav with active-section tracking (IObserver), clock, GitHub link, mobile hamburger |
 | `Hero.jsx` | Embedded / low-level systems identity, optional intro and 3D scene controls, Terminal embed |
 | `About.jsx` | Project-backed bio and focus areas, with a styled portrait fallback |
 | `Skills.jsx` | Evidence-based skill tiers linked to projects, demos, and learning tracks |
@@ -48,9 +48,7 @@
 | `SectionCounter.jsx` | Fixed "01 / 09" section counter (IObserver) |
 | `ScrollProgress.jsx` | Thin top progress bar (native scroll + rAF) |
 | `CursorGlow.jsx` | Mouse-follow radial glow (hidden on mobile) |
-| `ClickParticles.jsx` | Click burst particles, capped at 100 (hidden on mobile) |
-| `GlobalGlitch.jsx` | CSS-only text glitch on random DOM elements + `GlitchToggle` (hidden on mobile) |
-| `FpsMonitor.tsx` | FPS counter badge (hidden on mobile) |
+| `GlobalGlitch.jsx` | CSS-only text glitch on random DOM elements (hidden on mobile) |
 | `SoundEngine.jsx` | Web Audio: ambient drone, melody, boot/shutdown jingles, click blips, SoundToggle, suspend-on-hide |
 | `ThemeSwitcher.jsx` | cyber / matrix / synthwave themes via CSS vars, synchronous apply |
 | `KeyboardShortcuts.jsx` | `?` menu + g+key navigation (hidden on mobile) |
@@ -58,7 +56,6 @@
 | `DynamicTitle.jsx` | Rotating document title |
 | `Toast.jsx` | Toast notifications |
 | `ScrollToTop.jsx` | Scroll-to-top button |
-| `PingIndicator.jsx` | Cycling status pings (navbar) |
 | `ErrorBoundary.jsx` | React error boundary with fallback UI |
 
 ### `src/hooks/`
@@ -120,7 +117,7 @@ Main portfolio
 
 ### UI / Terminal
 10. **Tab completion exact match** — `find` matched current input → added `&& c !== input.toLowerCase()`.
-11. **Sound on first click** — `_enabled` started false → splash calls `enableSound()` before `playBoot()`.
+11. **Sound on first click** — audio playback now requires explicit opt-in through the sound control.
 12. **Splash boot timing** — 300ms→200ms intervals, last line at ~2400ms, dismiss at 6-8s.
 13. **Login screen** — types password `••••••••`, shows 9vxt instantly, solid bg (no backdrop-blur), minimal 3D scene during login for 60fps.
 14. **Login mobile support** — added clickable `_login` button for devices without Enter key.
@@ -131,7 +128,7 @@ Main portfolio
 17. **Layout thrashing** — `SectionBreadcrumb`/`SectionCounter` moved from `getBoundingClientRect`+rAF scroll to `IntersectionObserver`.
 18. **WASM memory invalidation** — WebGPU demo reads WASM memory via `.slice()` copy instead of live `Float32Array` views.
 19. **WasmDemo load failure** — `load()` now caches the error and fails fast instead of hanging.
-20. **ClickParticles cap** — capped at 100 active DOM particles.
+20. **Ambient chrome restraint** — removed click particles, FPS monitoring, and simulated ping/status indicators; added Minimal / Focus Mode.
 21. **Canvas dpr** — clamped to `min(devicePixelRatio, 2)` on the 3D Canvas and WebGPU demo canvas.
 22. **Login flash / dead UI** — theme applied synchronously in state initializer; disabled project buttons recolored to visible `#475569`.
 
@@ -174,14 +171,17 @@ Main portfolio
 
 ### Sound Engine (Web Audio API)
 - Ambient drone (4 oscillators + LFO), looping melody, boot/shutdown jingles
-- Click blips, command beeps, sound toggle button
+- Click blips, command beeps, explicit sound toggle (off unless enabled)
 - AudioContext suspends on page hide (visibilitychange)
 
-### Other Visual Effects
-- Cursor glow, click burst particles, global CSS text glitch
+### Effect Restraint
+- Kept three optional signature effects: cursor glow, global CSS text glitch, and opt-in sound
+- Minimal / Focus Mode hides cursor and text glitch effects, stops sound, disables scanlines and active 3D scenes, and short-circuits decorative animation, including in the optional intro
+- Removed click particles, FPS counter, and synthetic ping/status ticker
+- Replay intro no longer enables sound automatically; audio remains an explicit opt-in
 - Theme switcher (cyber / matrix / synthwave), keyboard shortcuts menu
 - Scroll progress bar, section reveal, breadcrumb dots, section counter
-- Console ASCII art, dynamic page title, toast, scroll-to-top, ping indicator
+- Console ASCII art, dynamic page title, toast, scroll-to-top
 
 ---
 
@@ -196,5 +196,5 @@ Main portfolio
 - `useIsMobile` hook detects touch via `matchMedia('(pointer: coarse)')`
 - Scene3D: 600→150 particles, skips orbiting shapes / helix / stars / floating solids on mobile
 - WasmTerrain: terrain updates every 8 frames instead of 4, wireframe + normals + colors skipped
-- Desktop-only overlays hidden: CursorGlow, ClickParticles, GlobalGlitch, FpsMonitor
+- Desktop-only overlays: CursorGlow and GlobalGlitch (both disabled in Focus Mode)
 - WebGPU demo canvas dpr clamped to 2

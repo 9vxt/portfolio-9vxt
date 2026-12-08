@@ -135,6 +135,22 @@ body {
   transition: none;
 }
 
+.focus-mode *,
+.focus-mode *::before,
+.focus-mode *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+.focus-mode section[id] {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+.focus-mode section[id].section-active {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
 .magnetic-btn { perspective: 200px; }
 .magnetic-btn:hover { transform: scale(1.05) translateZ(4px); }
 
