@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { playShutdown } from './SoundEngine'
 
 const lines = [
@@ -20,8 +21,13 @@ export default function ShutdownScreen({ onClose }) {
   const animRef = useRef()
   const frameCountRef = useRef(0)
   const doneRef = useRef(false)
+  const prefersReducedMotion = useReducedMotion()
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      onClose()
+      return
+    }
     playShutdown()
     const ids = []
     const lastIdx = lines.length - 1
@@ -33,9 +39,10 @@ export default function ShutdownScreen({ onClose }) {
       setTimeout(() => onClose(), 300)
     }, lastLineTime + 400))
     return () => { ids.forEach(clearTimeout) }
-  }, [onClose])
+  }, [onClose, prefersReducedMotion])
 
   useEffect(() => {
+    if (prefersReducedMotion) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -63,7 +70,7 @@ export default function ShutdownScreen({ onClose }) {
     }
     draw()
     return () => { doneRef.current = true; cancelAnimationFrame(animRef.current) }
-  }, [])
+  }, [prefersReducedMotion])
 
   return (
     <div className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#080c14] transition-opacity duration-700 ${poweroff ? 'opacity-0' : 'opacity-100'}`} style={{ fontFamily: "'JetBrains Mono', 'Fira Code', monospace" }}>

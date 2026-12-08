@@ -458,7 +458,7 @@ export default function WebGPUDemo() {
   }, [supported])
 
   return (
-    <section id="gpu" className="py-24 bg-[#080c14] border-t border-[#1e293b]">
+    <section className="py-24 bg-[#080c14] border-t border-[#1e293b]">
       <div ref={ref} className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }} transition={{ duration: 0.5 }} className="text-center mb-8">
           <p className="text-xs text-[#64748b] font-mono mb-2 tracking-widest"><span className="text-[#22d3ee]">//</span> gpu_wasm</p>

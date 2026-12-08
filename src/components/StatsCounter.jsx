@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 
 const stats = [
   { label: 'projects built', value: 14 },
@@ -11,6 +12,7 @@ function CountUp({ end, duration = 2000 }) {
   const [count, setCount] = useState(0)
   const ref = useRef(null)
   const started = useRef(false)
+  const prefersReducedMotion = useReducedMotion()
 
   useEffect(() => {
     const el = ref.current
@@ -18,6 +20,10 @@ function CountUp({ end, duration = 2000 }) {
     const obs = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && !started.current) {
         started.current = true
+        if (prefersReducedMotion) {
+          setCount(end)
+          return
+        }
         const start = performance.now()
         const step = (now) => {
           const pct = Math.min((now - start) / duration, 1)
@@ -29,7 +35,7 @@ function CountUp({ end, duration = 2000 }) {
     }, { threshold: 0.3 })
     obs.observe(el)
     return () => obs.disconnect()
-  }, [end, duration])
+  }, [end, duration, prefersReducedMotion])
 
   return <span ref={ref}>{count.toLocaleString()}</span>
 }

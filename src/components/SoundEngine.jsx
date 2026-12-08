@@ -202,7 +202,7 @@ export default function SoundToggle() {
   }, [])
 
   return (
-    <button onClick={toggle}
+    <button onClick={toggle} aria-label={on ? 'Turn sound off' : 'Turn sound on'}
       className="fixed bottom-3 right-3 z-[999] flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-mono transition-all"
       style={{ background: 'rgba(8,12,20,0.85)', border: '1px solid rgba(30,41,59,0.8)', backdropFilter: 'blur(4px)', color: on ? '#34d399' : '#475569' }}>
       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">

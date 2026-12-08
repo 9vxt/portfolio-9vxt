@@ -135,6 +135,22 @@ body {
   transition: none;
 }
 
+.focus-mode *,
+.focus-mode *::before,
+.focus-mode *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+.focus-mode section[id] {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+.focus-mode section[id].section-active {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
 .magnetic-btn { perspective: 200px; }
 .magnetic-btn:hover { transform: scale(1.05) translateZ(4px); }
 
@@ -161,6 +177,12 @@ section[id].section-active { border-color: var(--accent, #3b82f6) !important; bo
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
   section[id] { opacity: 1; transform: translateY(0); animation: none; }
   section[id].section-revealed { animation: none; opacity: 1; transform: translateY(0); }
   .glitch-active, .gg-active { animation: none !important; }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { enableSound, playBoot } from './SoundEngine'
+import { useReducedMotion } from 'framer-motion'
+import { isSoundEnabled, playBoot } from './SoundEngine'
 
 const banner = `░▒▓███████▓▒░ ░▒▓██████▓▒░░▒▓███████▓▒░▒▓████████▓▒░▒▓████████▓▒░▒▓██████▓▒░░▒▓█▓▒░      ░▒▓█▓▒░░▒▓██████▓▒░  
 ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░      ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ 
@@ -25,10 +26,11 @@ const bootMessages = [
 
 function rand(min, max) { return min + Math.random() * (max - min) }
 
-function ParticleBg() {
+function ParticleBg({ animated }) {
   const ref = useRef()
 
   useEffect(() => {
+    if (!animated) return
     const c = ref.current
     const ctx = c.getContext('2d')
     let w, h, id, particles
@@ -80,7 +82,7 @@ function ParticleBg() {
     const debouncedResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 100) }
     window.addEventListener('resize', debouncedResize)
     return () => { cancelAnimationFrame(id); clearTimeout(resizeTimer); window.removeEventListener('resize', debouncedResize) }
-  }, [])
+  }, [animated])
 
   return <canvas ref={ref} className="absolute inset-0 pointer-events-none opacity-60" />
 }
@@ -91,30 +93,7 @@ function Clock() {
   return <span>{t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</span>
 }
 
-function FakeMetrics() {
-  const [mem, setMem] = useState(24)
-  const [cpu, setCpu] = useState(0)
-  const [procs, setProcs] = useState(128)
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setMem(24 + Math.floor(Math.random() * 12))
-      setCpu(Math.floor(Math.random() * 45) + 8)
-      setProcs(128 + Math.floor(Math.random() * 16))
-    }, 2200)
-    return () => clearInterval(id)
-  }, [])
-
-  return (
-    <div className="flex gap-4 text-[9px] font-mono text-[#475569]">
-      <span>MEM: {mem}%</span>
-      <span>CPU: {cpu}%</span>
-      <span>PROCS: {procs}</span>
-    </div>
-  )
-}
-
-export default function SplashScreen({ onFinish }) {
+export default function SplashScreen({ onFinish, focusMode }) {
   const [lineIdx, setLineIdx] = useState(0)
   const [progress, setProgress] = useState(0)
   const [done, setDone] = useState(false)
@@ -122,8 +101,18 @@ export default function SplashScreen({ onFinish }) {
   const [cursor, setCursor] = useState(true)
   const enteredRef = useRef(false)
   const timeoutRef = useRef()
+  const skipButtonRef = useRef(null)
+  const prefersReducedMotion = useReducedMotion()
+  const animated = !prefersReducedMotion && !focusMode
 
   useEffect(() => {
+    if (!animated) {
+      setLineIdx(bootMessages.length - 1)
+      setProgress(100)
+      setDone(true)
+      return
+    }
+
     let cancelled = false
     let i = 0
     let bootTimer
@@ -137,45 +126,59 @@ export default function SplashScreen({ onFinish }) {
     }
     next()
     return () => { cancelled = true; clearTimeout(bootTimer) }
-  }, [])
+  }, [animated])
 
   const handleEnter = useCallback(() => {
     if (enteredRef.current) return
     enteredRef.current = true
     clearTimeout(timeoutRef.current)
-    enableSound()
-    playBoot()
+    if (animated && isSoundEnabled()) playBoot()
+    if (!animated) {
+      onFinish()
+      return
+    }
     setFading(true)
     timeoutRef.current = setTimeout(onFinish, 700)
-  }, [onFinish])
+  }, [animated, onFinish])
 
   useEffect(() => {
-    if (!done) return
-    const cursorId = setInterval(() => setCursor(p => !p), 530)
-    window.addEventListener('keydown', handleEnter, { once: true })
-    window.addEventListener('click', handleEnter, { once: true })
-    const fb = setTimeout(handleEnter, 8000)
-    return () => {
-      clearTimeout(fb)
-      clearInterval(cursorId)
-      window.removeEventListener('keydown', handleEnter)
-      window.removeEventListener('click', handleEnter)
+    skipButtonRef.current?.focus()
+    const onKeyDown = (event) => {
+      if (event.key === 'Tab') {
+        event.preventDefault()
+        skipButtonRef.current?.focus()
+        return
+      }
+      if (event.key === 'Enter' || event.key === 'Escape') {
+        event.preventDefault()
+        handleEnter()
+      }
     }
-  }, [done, handleEnter])
+    window.addEventListener('keydown', onKeyDown)
+    const cursorId = animated ? setInterval(() => setCursor(p => !p), 530) : null
+    return () => {
+      clearInterval(cursorId)
+      window.removeEventListener('keydown', onKeyDown)
+      clearTimeout(timeoutRef.current)
+    }
+  }, [animated, handleEnter])
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#080c14] transition-opacity duration-700 ${
+      role="dialog"
+      aria-modal="true"
+      aria-label="Optional portfolio boot intro"
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#080c14] ${focusMode ? 'focus-mode' : 'transition-opacity duration-700'} ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{ fontFamily: "'JetBrains Mono', 'Fira Code', monospace" }}
     >
-      <ParticleBg />
+      {animated && <ParticleBg animated />}
 
       {/* CRT scanline overlay */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.04]"
+      {!focusMode && <div className="absolute inset-0 pointer-events-none opacity-[0.04]"
         style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.3) 2px, rgba(255,255,255,0.3) 4px)' }}
-      />
+      />}
 
       <div className="relative z-10 w-full max-w-2xl px-4 sm:px-8">
         {/* title bar */}
@@ -214,17 +217,23 @@ export default function SplashScreen({ onFinish }) {
             style={{ width: `${progress}%` }} />
         </div>
 
-        {/* metrics */}
-        <FakeMetrics />
-
         {/* enter prompt */}
         {done && (
           <div className="mt-5 flex items-center gap-2 text-xs font-mono text-[#3b82f6]">
-            <span className="animate-pulse">▶</span>
-            <span>Press any key or click to continue</span>
-            <span className={`text-[#22d3ee] ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>
+            {animated && <span className="animate-pulse">▶</span>}
+            <span>The portfolio is ready.</span>
+            {animated && <span className={`text-[#22d3ee] ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>}
           </div>
         )}
+        <button
+          ref={skipButtonRef}
+          type="button"
+          onClick={handleEnter}
+          className="mt-5 px-5 py-3 bg-[#3b82f6] text-[#080c14] text-sm font-mono font-semibold rounded hover:bg-[#2563eb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee]"
+        >
+          Skip / Enter Portfolio
+        </button>
+        <p className="mt-2 text-[10px] font-mono text-[#64748b]">Press Enter or Esc to skip</p>
       </div>
 
       <p className="absolute bottom-3 text-[7px] font-mono text-[#1e293b] tracking-[0.2em]">

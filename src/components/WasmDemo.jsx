@@ -130,7 +130,7 @@ export default function WasmDemo() {
   }
 
   return (
-    <section id="wasm" className="py-24 bg-[#0a0e17] border-t border-[#1e293b]">
+    <section className="py-24 bg-[#0a0e17] border-t border-[#1e293b]">
       <div ref={ref} className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 className={`text-2xl sm:text-3xl font-bold text-[#f1f5f9] mb-4 text-center font-mono transition-all duration-700 ${visible ? 'opacity-100' : 'opacity-0'}`}>
           <span className="text-[#34d399]">//</span> wasm<span className="text-[#34d399]">_</span>bench

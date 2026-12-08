@@ -1,12 +1,17 @@
 import { useRef, useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import Terminal from './Terminal'
 
-function GlitchText({ children }) {
+function GlitchText({ children, enabled }) {
   const [glitching, setGlitching] = useState(false)
   const offTimerRef = useRef()
   const scheduleRef = useRef()
+  const prefersReducedMotion = useReducedMotion()
   useEffect(() => {
+    if (prefersReducedMotion || !enabled) {
+      setGlitching(false)
+      return
+    }
     const schedule = () => {
       scheduleRef.current = setTimeout(() => {
         if (offTimerRef.current) clearTimeout(offTimerRef.current)
@@ -17,7 +22,7 @@ function GlitchText({ children }) {
     }
     schedule()
     return () => { clearTimeout(scheduleRef.current); clearTimeout(offTimerRef.current) }
-  }, [])
+  }, [enabled, prefersReducedMotion])
   return (
     <span className={`relative inline-block transition-none ${glitching ? 'glitch-active' : ''}`}>
       {children}
@@ -34,18 +39,24 @@ const heroNames = [
   'กัสดิ่วะ',
 ]
 
-function AnimatedName() {
+function AnimatedName({ staticMode }) {
   const [nameIdx, setNameIdx] = useState(0)
-  const [display, setDisplay] = useState('')
+  const [display, setDisplay] = useState(staticMode ? heroNames[0] : '')
   const [cursor, setCursor] = useState(true)
+  const prefersReducedMotion = useReducedMotion()
   const fullName = heroNames[nameIdx]
 
   useEffect(() => {
+    if (prefersReducedMotion || staticMode) return
     const cursorId = setInterval(() => setCursor(p => !p), 530)
     return () => clearInterval(cursorId)
-  }, [])
+  }, [prefersReducedMotion, staticMode])
 
   useEffect(() => {
+    if (prefersReducedMotion || staticMode) {
+      setDisplay(heroNames[0])
+      return
+    }
     let i = 0
     const id = setInterval(() => {
       i++
@@ -58,37 +69,43 @@ function AnimatedName() {
       setNameIdx((prev) => (prev + 1) % heroNames.length)
     }, 3500)
     return () => { clearInterval(id); clearTimeout(switchId) }
-  }, [nameIdx, fullName])
+  }, [nameIdx, fullName, prefersReducedMotion, staticMode])
 
   const parts = display.split('\n')
   return (
     <span>
       {parts[0]}
       {parts[1] && <><br /><span className="text-[#3b82f6]">{parts[1]}</span></>}
-      <span className={`text-[#22d3ee] font-light ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>
+      {!prefersReducedMotion && !staticMode && <span className={`text-[#22d3ee] font-light ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>}
     </span>
   )
 }
 
 const subtitles = [
-  'Embedded Systems Developer',
-  'OS Framework Architect',
-  'I want to be a Computer Engineering Student',
-  'Low-Level Programmer',
-  'MIT Aspirant',
+  'Embedded Systems · ESP32-S3',
+  'Low-Level C / C++',
+  'Operating Systems · NoMMU',
+  'Computer Engineering Student',
 ]
 
-export default function Hero() {
+export default function Hero({ onReplayIntro, sceneEnabled, onSceneToggle, focusMode }) {
   const [subIdx, setSubIdx] = useState(0)
   const [subText, setSubText] = useState('')
   const [subCursor, setSubCursor] = useState(true)
+  const prefersReducedMotion = useReducedMotion()
+  const shouldAnimate = !prefersReducedMotion && !focusMode
 
   useEffect(() => {
+    if (!shouldAnimate) return
     const cursorId = setInterval(() => setSubCursor(p => !p), 530)
     return () => clearInterval(cursorId)
-  }, [])
+  }, [shouldAnimate])
 
   useEffect(() => {
+    if (!shouldAnimate) {
+      setSubText(subtitles[0])
+      return
+    }
     const ids = []
     let i = 0
     const typeId = setInterval(() => {
@@ -108,7 +125,7 @@ export default function Hero() {
     }, 50)
     ids.push(typeId)
     return () => ids.forEach(id => { clearTimeout(id); clearInterval(id) })
-  }, [subIdx])
+  }, [subIdx, shouldAnimate])
 
   return (
     <section id="hero" className="relative min-h-screen w-full overflow-hidden pt-14">
@@ -127,8 +144,8 @@ export default function Hero() {
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-[#f1f5f9] mb-2 tracking-tight min-h-[5rem] sm:min-h-[6rem]">
-            <GlitchText>
-              <AnimatedName />
+            <GlitchText enabled={shouldAnimate}>
+              <AnimatedName staticMode={!shouldAnimate} />
             </GlitchText>
           </h1>
 
@@ -136,8 +153,8 @@ export default function Hero() {
             <span className="text-sm font-mono text-[#64748b]">
               <span className="text-[#22d3ee]">$</span> ./status --title
               <span className="text-[#475569]"> {'>'} </span>
-              <span className="text-[#f1f5f9]">{subText}</span>
-              <span className={`text-[#22d3ee] ${subCursor ? 'opacity-100' : 'opacity-0'}`}>▊</span>
+              <span className="text-[#f1f5f9]">{shouldAnimate ? subText : subtitles[0]}</span>
+              {shouldAnimate && <span className={`text-[#22d3ee] ${subCursor ? 'opacity-100' : 'opacity-0'}`}>▊</span>}
             </span>
           </div>
 
@@ -149,13 +166,11 @@ export default function Hero() {
             <span className="text-[#475569]"> · </span>
             <span className="text-[#34d399]">C</span>
             <span className="text-[#475569]"> · </span>
-            <span className="text-[#34d399]">Python</span>
+            <span className="text-[#34d399]">MicroPython</span>
             <span className="text-[#475569]"> · </span>
             <span className="text-[#3b82f6]">Rust</span>
             <span className="text-[#475569]"> · </span>
-            <span className="text-[#22d3ee]">C#</span>
-            <span className="text-[#475569]"> · </span>
-            <span className="text-[#f59e0b]">TypeScript</span>
+            <span className="text-[#22d3ee]">WebAssembly</span>
           </p>
 
           <div className="flex justify-center gap-3 mt-4 flex-wrap">
@@ -173,6 +188,27 @@ export default function Hero() {
               </svg>
               <span>GitHub</span>
             </a>
+          </div>
+          <div className="flex justify-center gap-3 mt-3 flex-wrap">
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="px-3 py-1.5 rounded border border-[#1e293b] text-[#64748b] text-[10px] font-mono hover:border-[#3b82f6] hover:text-[#3b82f6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee] transition-colors"
+            >
+              Replay boot intro
+            </button>
+            <button
+              type="button"
+              onClick={onSceneToggle}
+              disabled={focusMode}
+              aria-pressed={sceneEnabled}
+              title={focusMode ? 'Turn off Focus Mode to launch the 3D scene' : undefined}
+              className={`px-3 py-1.5 rounded border border-[#1e293b] text-[10px] font-mono focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee] transition-colors ${
+                focusMode ? 'cursor-not-allowed text-[#475569]' : 'text-[#64748b] hover:border-[#22d3ee] hover:text-[#22d3ee]'
+              }`}
+            >
+              {sceneEnabled ? 'Disable 3D scene' : 'Launch 3D scene'}
+            </button>
           </div>
         </motion.div>
 

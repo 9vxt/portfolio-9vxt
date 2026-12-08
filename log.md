@@ -19,26 +19,26 @@
 | File | Purpose |
 |------|---------|
 | `main.jsx` | ReactDOM.createRoot — renders `<App />` |
-| `App.jsx` | Root: splash gate → login gate → main layout, 3D canvas background, overlay components, shutdown handler, `useIsMobile` gating |
+| `App.jsx` | Root: main portfolio by default, optional boot/login intro, opt-in 3D scene, lazy demo launchers, overlay components |
 | `index.css` | Global styles: Tailwind, `.eng-card` gradient border, `.scanlines`, glitch keyframes, theme vars, section reveal |
 
 ### `src/components/`
 | File | Purpose |
 |------|---------|
-| `SplashScreen.jsx` | **Bootup screen**: particle canvas bg, ASCII banner, 11-line boot log, fake metrics, progress bar, press-any-key → login |
-| `LoginScreen.jsx` | 9vxt login gate: ASCII "9vxt" banner, password typing animation, Enter key or `_login` button (mobile) → main app |
+| `SplashScreen.jsx` | Optional boot intro with ASCII banner, boot log, progress, and Skip / Enter Portfolio control |
+| `LoginScreen.jsx` | Optional login-themed intro screen; no credentials or password validation |
 | `ShutdownScreen.jsx` | 9-line shutdown log, matrix-rain canvas, HALT sequence, auto window.close() |
-| `Scene3D.jsx` | R3F scene: shader icosahedron, rings, torus spiral, particles, WASM terrain, orbiting shapes. Delta-time animation + GPU disposal. Reduced on mobile |
-| `WasmTerrain.jsx` | R3F terrain plane deformed by C++ WASM worker heightmaps; wireframe + normals skipped on mobile |
-| `WebGPUDemo.jsx` | Solar system: C++ WASM physics + 3-pass WebGPU render (starfield bg, orbital trails, SDF planets), Canvas2D fallback |
-| `WasmDemo.jsx` | C++→WASM benchmark suite (fib, factorial, is_prime, count_primes) vs JS |
+| `Scene3D.jsx` | On-demand R3F scene: shader icosahedron, rings, particles, WASM terrain, and floating shapes |
+| `WasmTerrain.jsx` | On-demand R3F terrain using a C++ WASM worker; worker is terminated when the scene unmounts |
+| `WebGPUDemo.jsx` | Launch-on-demand solar system: C++ WASM physics + WebGPU render, with Canvas2D fallback |
+| `WasmDemo.jsx` | Launch-on-demand C++→WASM benchmark suite vs JavaScript |
 | `Terminal.jsx` | CLI terminal: help, whoami, about, skills, projects, cat, echo, scroll, clock, uptime, solar, exit, easter eggs; history + tab-completion |
-| `Navbar.jsx` | Fixed nav with active-section tracking (IObserver), clock, status ticker, GitHub link, mobile hamburger |
-| `Hero.jsx` | Hero with GlitchText, animated name cycling, subtitle typewriter, Terminal embed, scroll indicator |
-| `About.jsx` | Bio section with highlight cards |
-| `Skills.jsx` | Progress-bar skill list with floating tags |
+| `Navbar.jsx` | Fixed nav with active-section tracking (IObserver), clock, GitHub link, mobile hamburger |
+| `Hero.jsx` | Embedded / low-level systems identity, optional intro and 3D scene controls, Terminal embed |
+| `About.jsx` | Project-backed bio and focus areas, with a styled portrait fallback |
+| `Skills.jsx` | Evidence-based skill tiers linked to projects, demos, and learning tracks |
 | `Learning.jsx` | "Currently Learning" cards |
-| `Projects.jsx` | Featured project cards (ESP32 calc, Rucyd OS, DSP guitar) |
+| `Projects.jsx` | Project cards with verified public source link, honest status badges, and expandable architecture notes |
 | `ShowcaseWall.jsx` | Tech-stack flip cards (multi-flip Set) + featured project mini-cards |
 | `Contact.jsx` | Social links (GitHub, Instagram, LinkedIn, Email, Spotify, LINE) |
 | `Footer.jsx` | Copyright + credits |
@@ -48,9 +48,7 @@
 | `SectionCounter.jsx` | Fixed "01 / 09" section counter (IObserver) |
 | `ScrollProgress.jsx` | Thin top progress bar (native scroll + rAF) |
 | `CursorGlow.jsx` | Mouse-follow radial glow (hidden on mobile) |
-| `ClickParticles.jsx` | Click burst particles, capped at 100 (hidden on mobile) |
-| `GlobalGlitch.jsx` | CSS-only text glitch on random DOM elements + `GlitchToggle` (hidden on mobile) |
-| `FpsMonitor.tsx` | FPS counter badge (hidden on mobile) |
+| `GlobalGlitch.jsx` | CSS-only text glitch on random DOM elements (hidden on mobile) |
 | `SoundEngine.jsx` | Web Audio: ambient drone, melody, boot/shutdown jingles, click blips, SoundToggle, suspend-on-hide |
 | `ThemeSwitcher.jsx` | cyber / matrix / synthwave themes via CSS vars, synchronous apply |
 | `KeyboardShortcuts.jsx` | `?` menu + g+key navigation (hidden on mobile) |
@@ -58,7 +56,6 @@
 | `DynamicTitle.jsx` | Rotating document title |
 | `Toast.jsx` | Toast notifications |
 | `ScrollToTop.jsx` | Scroll-to-top button |
-| `PingIndicator.jsx` | Cycling status pings (navbar) |
 | `ErrorBoundary.jsx` | React error boundary with fallback UI |
 
 ### `src/hooks/`
@@ -89,17 +86,19 @@
 
 ---
 
-## Boot Sequence
+## Portfolio Entry and Optional Intro
 
 ```
-SplashScreen (boot log, 8s fallback)
-    ↓ press any key / click
-LoginScreen (types ••••••••, Enter or _login button)
-    ↓ onLogin
-Main app (Scene3D + sections + overlays)
+Main portfolio (default; no gate)
+    ↕ Replay boot intro
+SplashScreen (skip with button, Enter, or Esc)
+    ↓
+Login-themed screen (Enter Portfolio, Enter, or Esc; no authentication)
+    ↓
+Main portfolio
 ```
 
-- **Bootup screen file**: `src/components/SplashScreen.jsx`
+- **Boot intro file**: `src/components/SplashScreen.jsx`
 
 ---
 
@@ -118,7 +117,7 @@ Main app (Scene3D + sections + overlays)
 
 ### UI / Terminal
 10. **Tab completion exact match** — `find` matched current input → added `&& c !== input.toLowerCase()`.
-11. **Sound on first click** — `_enabled` started false → splash calls `enableSound()` before `playBoot()`.
+11. **Sound on first click** — audio playback now requires explicit opt-in through the sound control.
 12. **Splash boot timing** — 300ms→200ms intervals, last line at ~2400ms, dismiss at 6-8s.
 13. **Login screen** — types password `••••••••`, shows 9vxt instantly, solid bg (no backdrop-blur), minimal 3D scene during login for 60fps.
 14. **Login mobile support** — added clickable `_login` button for devices without Enter key.
@@ -129,7 +128,7 @@ Main app (Scene3D + sections + overlays)
 17. **Layout thrashing** — `SectionBreadcrumb`/`SectionCounter` moved from `getBoundingClientRect`+rAF scroll to `IntersectionObserver`.
 18. **WASM memory invalidation** — WebGPU demo reads WASM memory via `.slice()` copy instead of live `Float32Array` views.
 19. **WasmDemo load failure** — `load()` now caches the error and fails fast instead of hanging.
-20. **ClickParticles cap** — capped at 100 active DOM particles.
+20. **Ambient chrome restraint** — removed click particles, FPS monitoring, and simulated ping/status indicators; added Minimal / Focus Mode.
 21. **Canvas dpr** — clamped to `min(devicePixelRatio, 2)` on the 3D Canvas and WebGPU demo canvas.
 22. **Login flash / dead UI** — theme applied synchronously in state initializer; disabled project buttons recolored to visible `#475569`.
 
@@ -138,11 +137,12 @@ Main app (Scene3D + sections + overlays)
 ## Features
 
 ### Boot & Login
-- Boot splash with particle-field canvas, fake MEM/CPU/PROCS metrics, live clock, animated progress bar, press-any-key dismiss (8s fallback)
-- Login gate: "Rucyd Os login" ASCII banner, typed password, Enter key or `_login` button (mobile-friendly), minimal 3D terrain during login
+- Main content is available immediately; boot/login screens are an optional replayable intro
+- Boot intro has a prominent skip button and Enter/Esc shortcuts
+- Login-themed continuation has no password field or credential check
 
 ### 3D Background
-- Persistent R3F canvas behind all content
+- R3F canvas is loaded only after the visitor launches the 3D scene
 - Custom-shader icosahedron (scroll deformation, color shift, fresnel)
 - Ring system, torus spiral, floating solids, orbiting shapes, vertex-colored helix & stars
 - 600-point particle field (150 on mobile)
@@ -150,13 +150,20 @@ Main app (Scene3D + sections + overlays)
 - Adaptive dpr, delta-time animation, full GPU resource disposal
 
 ### WASM Benchmark Suite
+- Component and WASM module load only after `Launch Demo`
 - 4 benchmarks compare JS vs C++→WASM: fib(45), factorial(20), is_prime(1e7), count_primes(50000)
 - Real-time speedup ratio with stacked bar chart, source viewer toggle
 
 ### Solar System Simulation (C++ OOP + WASM)
+- Component and simulation load only after `Launch Demo`
 - 9-body N-body gravity (G=1, M_sun=10, correct circular orbital velocities)
 - 3-pass WebGPU pipeline: procedural starfield/nebula bg, instanced line-strip orbital trails with age fade, instanced SDF planet quads with sun bloom
 - Canvas2D fallback when WebGPU unavailable
+
+### Project Sources and Status
+- ESP32-S3 Calculator: public source at https://github.com/9vxt/Esp32-s3_Super-Calculator
+- Rucyd OS: no public source link; architecture notes describe the NoMMU framework, ASCII TUI, and tagged-object/Gatekeeper memory checks
+- ESP32-S3 Guitar Multi-Effect: in R&D; DSP, low-latency audio, and I2S are current focus areas
 
 ### CLI Terminal
 - Commands: help, whoami, about, skills, projects, contact, ls, cat, echo, date, clock, scroll, uptime, pwd, banner, neofetch, sudo, 42, mit, wasm, solar, clear, exit
@@ -164,14 +171,17 @@ Main app (Scene3D + sections + overlays)
 
 ### Sound Engine (Web Audio API)
 - Ambient drone (4 oscillators + LFO), looping melody, boot/shutdown jingles
-- Click blips, command beeps, sound toggle button
+- Click blips, command beeps, explicit sound toggle (off unless enabled)
 - AudioContext suspends on page hide (visibilitychange)
 
-### Other Visual Effects
-- Cursor glow, click burst particles, global CSS text glitch
+### Effect Restraint
+- Kept three optional signature effects: cursor glow, global CSS text glitch, and opt-in sound
+- Minimal / Focus Mode hides cursor and text glitch effects, stops sound, disables scanlines and active 3D scenes, and short-circuits decorative animation, including in the optional intro
+- Removed click particles, FPS counter, and synthetic ping/status ticker
+- Replay intro no longer enables sound automatically; audio remains an explicit opt-in
 - Theme switcher (cyber / matrix / synthwave), keyboard shortcuts menu
 - Scroll progress bar, section reveal, breadcrumb dots, section counter
-- Console ASCII art, dynamic page title, toast, scroll-to-top, ping indicator
+- Console ASCII art, dynamic page title, toast, scroll-to-top
 
 ---
 
@@ -186,5 +196,5 @@ Main app (Scene3D + sections + overlays)
 - `useIsMobile` hook detects touch via `matchMedia('(pointer: coarse)')`
 - Scene3D: 600→150 particles, skips orbiting shapes / helix / stars / floating solids on mobile
 - WasmTerrain: terrain updates every 8 frames instead of 4, wireframe + normals + colors skipped
-- Desktop-only overlays hidden: CursorGlow, ClickParticles, GlobalGlitch, KeyboardShortcuts, FpsMonitor
+- Desktop-only overlays: CursorGlow and GlobalGlitch (both disabled in Focus Mode)
 - WebGPU demo canvas dpr clamped to 2
