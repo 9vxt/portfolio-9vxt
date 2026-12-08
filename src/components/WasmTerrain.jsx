@@ -81,7 +81,12 @@ export default function WasmTerrain({ scrollP = 0, isMobile = false }) {
       cacheRef.current = new Float32Array(heights)
       if (!readyRef.current) { readyRef.current = true; setReady(true) }
     }
-    return () => { mounted = false; w.onmessage = null }
+    return () => {
+      mounted = false
+      w.onmessage = null
+      w.terminate()
+      workerRef.current = null
+    }
   }, [])
 
   useFrame((state) => {

@@ -161,6 +161,12 @@ section[id].section-active { border-color: var(--accent, #3b82f6) !important; bo
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
   section[id] { opacity: 1; transform: translateY(0); animation: none; }
   section[id].section-revealed { animation: none; opacity: 1; transform: translateY(0); }
   .glitch-active, .gg-active { animation: none !important; }

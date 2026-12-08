@@ -28,9 +28,13 @@ export default function ScrollToTop() {
           initial={{ opacity: 0, scale: 0.5 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.5 }}
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          onClick={() => window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          })}
           className="fixed bottom-14 right-3 z-[999] flex items-center justify-center w-9 h-9"
           title={`${Math.round(progress * 100)}%`}
+          aria-label={`Scroll to top, ${Math.round(progress * 100)}% page progress`}
         >
           <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 30 30">
             <circle cx="15" cy="15" r={r} fill="none" stroke="#1e293b" strokeWidth="2.5" />

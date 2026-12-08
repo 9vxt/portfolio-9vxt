@@ -1,12 +1,14 @@
 import { useRef, useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import Terminal from './Terminal'
 
 function GlitchText({ children }) {
   const [glitching, setGlitching] = useState(false)
   const offTimerRef = useRef()
   const scheduleRef = useRef()
+  const prefersReducedMotion = useReducedMotion()
   useEffect(() => {
+    if (prefersReducedMotion) return
     const schedule = () => {
       scheduleRef.current = setTimeout(() => {
         if (offTimerRef.current) clearTimeout(offTimerRef.current)
@@ -17,7 +19,7 @@ function GlitchText({ children }) {
     }
     schedule()
     return () => { clearTimeout(scheduleRef.current); clearTimeout(offTimerRef.current) }
-  }, [])
+  }, [prefersReducedMotion])
   return (
     <span className={`relative inline-block transition-none ${glitching ? 'glitch-active' : ''}`}>
       {children}
@@ -38,14 +40,20 @@ function AnimatedName() {
   const [nameIdx, setNameIdx] = useState(0)
   const [display, setDisplay] = useState('')
   const [cursor, setCursor] = useState(true)
+  const prefersReducedMotion = useReducedMotion()
   const fullName = heroNames[nameIdx]
 
   useEffect(() => {
+    if (prefersReducedMotion) return
     const cursorId = setInterval(() => setCursor(p => !p), 530)
     return () => clearInterval(cursorId)
-  }, [])
+  }, [prefersReducedMotion])
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      setDisplay(heroNames[0])
+      return
+    }
     let i = 0
     const id = setInterval(() => {
       i++
@@ -58,14 +66,14 @@ function AnimatedName() {
       setNameIdx((prev) => (prev + 1) % heroNames.length)
     }, 3500)
     return () => { clearInterval(id); clearTimeout(switchId) }
-  }, [nameIdx, fullName])
+  }, [nameIdx, fullName, prefersReducedMotion])
 
   const parts = display.split('\n')
   return (
     <span>
       {parts[0]}
       {parts[1] && <><br /><span className="text-[#3b82f6]">{parts[1]}</span></>}
-      <span className={`text-[#22d3ee] font-light ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>
+      {!prefersReducedMotion && <span className={`text-[#22d3ee] font-light ${cursor ? 'opacity-100' : 'opacity-0'}`}>_</span>}
     </span>
   )
 }
@@ -78,17 +86,20 @@ const subtitles = [
   'MIT Aspirant',
 ]
 
-export default function Hero() {
+export default function Hero({ onReplayIntro, sceneEnabled, onSceneToggle }) {
   const [subIdx, setSubIdx] = useState(0)
   const [subText, setSubText] = useState('')
   const [subCursor, setSubCursor] = useState(true)
+  const prefersReducedMotion = useReducedMotion()
 
   useEffect(() => {
+    if (prefersReducedMotion) return
     const cursorId = setInterval(() => setSubCursor(p => !p), 530)
     return () => clearInterval(cursorId)
-  }, [])
+  }, [prefersReducedMotion])
 
   useEffect(() => {
+    if (prefersReducedMotion) return
     const ids = []
     let i = 0
     const typeId = setInterval(() => {
@@ -108,7 +119,7 @@ export default function Hero() {
     }, 50)
     ids.push(typeId)
     return () => ids.forEach(id => { clearTimeout(id); clearInterval(id) })
-  }, [subIdx])
+  }, [subIdx, prefersReducedMotion])
 
   return (
     <section id="hero" className="relative min-h-screen w-full overflow-hidden pt-14">
@@ -136,8 +147,8 @@ export default function Hero() {
             <span className="text-sm font-mono text-[#64748b]">
               <span className="text-[#22d3ee]">$</span> ./status --title
               <span className="text-[#475569]"> {'>'} </span>
-              <span className="text-[#f1f5f9]">{subText}</span>
-              <span className={`text-[#22d3ee] ${subCursor ? 'opacity-100' : 'opacity-0'}`}>▊</span>
+              <span className="text-[#f1f5f9]">{prefersReducedMotion ? subtitles[0] : subText}</span>
+              {!prefersReducedMotion && <span className={`text-[#22d3ee] ${subCursor ? 'opacity-100' : 'opacity-0'}`}>▊</span>}
             </span>
           </div>
 
@@ -173,6 +184,23 @@ export default function Hero() {
               </svg>
               <span>GitHub</span>
             </a>
+          </div>
+          <div className="flex justify-center gap-3 mt-3 flex-wrap">
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="px-3 py-1.5 rounded border border-[#1e293b] text-[#64748b] text-[10px] font-mono hover:border-[#3b82f6] hover:text-[#3b82f6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee] transition-colors"
+            >
+              Replay boot intro
+            </button>
+            <button
+              type="button"
+              onClick={onSceneToggle}
+              aria-pressed={sceneEnabled}
+              className="px-3 py-1.5 rounded border border-[#1e293b] text-[#64748b] text-[10px] font-mono hover:border-[#22d3ee] hover:text-[#22d3ee] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22d3ee] transition-colors"
+            >
+              {sceneEnabled ? 'Disable 3D scene' : 'Launch 3D scene'}
+            </button>
           </div>
         </motion.div>
 
